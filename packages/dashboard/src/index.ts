@@ -10,6 +10,7 @@ import { DashboardConfig } from "./config";
 import { createDashboardRouter } from "./resources/dashboard";
 import { createJobsRouter } from "./resources/jobs";
 import { createQueuesRouter } from "./resources/queues";
+import { formatDate } from "./utils/format-date";
 
 /**
  * A dashboard server for monitoring and managing Sidequest jobs and queues.
@@ -150,6 +151,7 @@ export class SidequestDashboard {
     this.app?.use((req, res, next) => {
       res.locals.basePath = this.config!.basePath ?? "";
       res.locals.pollingInterval = this.config!.pollingInterval;
+      res.locals.formatDate = formatDate;
       next();
     });
 
