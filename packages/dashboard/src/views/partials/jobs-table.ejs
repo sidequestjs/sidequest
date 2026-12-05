@@ -31,8 +31,8 @@
         </span>
       </td>
       <td class="px-2 py-3"><%= job.attempt %> / <%= job.max_attempts %></td>
-      <td class="px-2 py-3"><%= job.available_at?.toISOString?.() || '-' %></td>
-      <td class="px-2 py-3"><%= job.completed_at?.toISOString?.() || '-' %></td>
+      <td class="px-2 py-3"><%= formatDate(job.available_at) %></td>
+      <td class="px-2 py-3"><%= formatDate(job.completed_at) %></td>
       <td class="px-2 py-3 text-base-content"><%= job.claimed_by || '-' %></td>
       <td class="px-2 py-3 flex flex-nowrap gap-2">
         <% if (job.available_at > new Date()) { %>
