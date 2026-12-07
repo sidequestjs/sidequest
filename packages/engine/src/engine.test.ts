@@ -158,6 +158,7 @@ describe("Engine", () => {
       const config = await engine.configure();
 
       expect(config).toBeTruthy();
+      expect(config.execArgv).toEqual([]);
 
       await engine.close();
     });
@@ -196,6 +197,7 @@ describe("Engine", () => {
         },
         idleWorkerTimeout: 600,
         manualJobResolution: true,
+        execArgv: ["-r", "tsconfig-paths/register"],
       });
 
       expect(config.backend.config).toBe(":memory:");
@@ -223,6 +225,7 @@ describe("Engine", () => {
       expect(config.queueDefaults.state).toBe("paused");
       expect(config.idleWorkerTimeout).toBe(600);
       expect(config.manualJobResolution).toBe(true);
+      expect(config.execArgv).toEqual(["-r", "tsconfig-paths/register"]);
 
       rmSync(MANUAL_SCRIPT_TAG);
       await engine.close();
@@ -461,6 +464,37 @@ describe("Engine", () => {
 
       await engine.close();
       expect(workerRuntimeMocks.shutdown).toHaveBeenCalledTimes(1);
+    });
+
+    sidequestTest("passes execArgv to the forked engine process", async () => {
+      vi.mocked(fork).mockClear();
+
+      const engine = new Engine();
+
+      await engine.start({
+        backend: { driver: "@sidequest/sqlite-backend", config: ":memory:" },
+        execArgv: ["--import", "tsx"],
+        gracefulShutdown: false,
+      });
+
+      expect(fork).toHaveBeenCalledWith(expect.any(String), expect.any(Array), { execArgv: ["--import", "tsx"] });
+
+      await engine.close();
+    });
+
+    sidequestTest("does not set execArgv on the fork when none is configured", async () => {
+      vi.mocked(fork).mockClear();
+
+      const engine = new Engine();
+
+      await engine.start({
+        backend: { driver: "@sidequest/sqlite-backend", config: ":memory:" },
+        gracefulShutdown: false,
+      });
+
+      expect(fork).toHaveBeenCalledWith(expect.any(String), expect.any(Array), undefined);
+
+      await engine.close();
     });
 
     sidequestTest("should warn when starting already started engine", async () => {

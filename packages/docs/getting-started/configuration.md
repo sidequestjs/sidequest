@@ -123,6 +123,7 @@ await Sidequest.start({
   maxThreads: 8,
   idleWorkerTimeout: 10000, // 10 seconds
   fork: true, // run the engine in a child process
+  execArgv: ["--import", "tsx"], // Node flags for the forked engine and job worker threads
   runner: "thread", // "thread" (worker pool) or "inline"
   abortGracePeriodMs: 0, // grace before force-killing a timed-out/canceled thread job
 
@@ -194,6 +195,7 @@ await Sidequest.start({
 | `maxConcurrentJobs`              | Maximum number of jobs processed simultaneously across all queues                                                                                                                                                                        | `10`                        |
 | `fork`                           | Run the engine in a child process (crash isolation). Set `false` to run in-process. See [Execution Modes](/production/execution-modes#fork-process-isolation)                                                                            | `true`                      |
 | `runner`                         | How jobs run: `"thread"` (worker pool) or `"inline"` (current thread). See [Execution Modes](/production/execution-modes#runner-thread-pool-vs-inline)                                                                                   | `"thread"`                  |
+| `execArgv`                       | Extra Node.js flags for the forked engine and job worker threads, e.g. `["--import", "tsx"]` for TypeScript path aliases. See [Execution Modes](/production/execution-modes#execargv-node-flags-for-the-fork-and-worker-threads)                       | `[]`                        |
 | `abortGracePeriodMs`             | Grace period (ms) before a timed-out/canceled job's worker **thread** is force-killed. `0` kills immediately. No effect with `runner: "inline"`. See [Execution Modes](/production/execution-modes#cooperative-timeout-and-cancellation) | `0`                         |
 | `minThreads`                     | Minimum number of worker threads to use (`runner: "thread"` only)                                                                                                                                                                        | Number of CPU cores         |
 | `maxThreads`                     | Maximum number of worker threads to use (`runner: "thread"` only)                                                                                                                                                                        | `minThreads * 2`            |

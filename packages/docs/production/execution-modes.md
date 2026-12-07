@@ -36,6 +36,18 @@ Use `fork: false` when:
 - You're running an **integration test** and want to avoid IPC and process teardown flakiness.
 - Your jobs need access to **live, in-process state** that can't cross a process boundary, for example a dependency-injection container.
 
+### `execArgv`: Node flags for the fork and worker threads
+
+The forked engine and the job worker threads are fresh Node processes/threads, so loaders registered on your host process (including via `NODE_OPTIONS`) do not reliably reach them. If your job files use TypeScript path aliases (such as `@/...` from `tsconfig.json`), register the loader explicitly with `execArgv`; the flags are passed to both the forked engine and the worker pool:
+
+```typescript
+await Sidequest.start({
+  execArgv: ["--import", "tsx"], // or ["-r", "tsconfig-paths/register"]
+});
+```
+
+When `execArgv` is empty (default), Node's own defaults are preserved.
+
 ## `runner`: thread pool vs inline
 
 ```typescript

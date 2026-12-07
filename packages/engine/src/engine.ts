@@ -54,6 +54,21 @@ export interface EngineConfig {
    */
   fork?: boolean;
   /**
+   * Extra Node.js flags passed to the forked engine process and to the worker threads that run jobs.
+   *
+   * Use this to register a loader in those processes, for example
+   * `execArgv: ["--import", "tsx"]` or `execArgv: ["-r", "tsconfig-paths/register"]`, so job files
+   * can resolve TypeScript path aliases (such as `@/...`) the same way the host application does.
+   * Flags set on the host process (including `NODE_OPTIONS`) do not reliably reach the forked
+   * engine or its worker threads.
+   *
+   * When set, these flags are used as-is for the forked engine and the worker pool. When empty
+   * (default), Node's own defaults are preserved.
+   *
+   * Defaults to `[]`.
+   */
+  execArgv?: string[];
+  /**
    * How jobs are executed.
    *
    * - `"thread"` (default): jobs run in a pool of worker threads (piscina). Gives CPU isolation
@@ -204,6 +219,7 @@ export class Engine {
       },
       gracefulShutdown: config?.gracefulShutdown ?? true,
       fork: config?.fork ?? true,
+      execArgv: config?.execArgv ?? [],
       runner: config?.runner ?? "thread",
       abortGracePeriodMs: config?.abortGracePeriodMs ?? 0,
       minThreads: config?.minThreads ?? cpus().length,
@@ -325,7 +341,11 @@ export class Engine {
       if (!this.mainWorker) {
         const runWorker = () => {
           logger("Engine").debug("Starting main worker...");
-          this.mainWorker = fork(DEFAULT_WORKER_PATH, [WORKER_PROCESS_FLAG]);
+          this.mainWorker = fork(
+            DEFAULT_WORKER_PATH,
+            [WORKER_PROCESS_FLAG],
+            nonNullConfig.execArgv.length > 0 ? { execArgv: nonNullConfig.execArgv } : undefined,
+          );
           logger("Engine").debug(`Worker PID: ${this.mainWorker.pid}`);
           this.mainWorker.on("message", (msg) => {
             if (msg === "ready") {
