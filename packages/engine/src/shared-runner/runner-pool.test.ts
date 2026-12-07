@@ -1,6 +1,7 @@
 import { sidequestTest, SidequestTestFixture } from "@/tests/fixture";
 import { AbortReasonMessage, JobData, JobTimeout } from "@sidequest/core";
 import { MessagePort } from "node:worker_threads";
+import Piscina from "piscina";
 import { beforeEach, describe, expect, vi } from "vitest";
 import { DummyJob } from "../test-jobs/dummy-job";
 import { RunnerPool } from "./runner-pool";
@@ -97,6 +98,23 @@ describe("RunnerPool", () => {
       }
     },
   );
+
+  sidequestTest("passes execArgv to piscina when configured", ({ config }) => {
+    vi.mocked(Piscina).mockClear();
+
+    new RunnerPool({ ...config, execArgv: ["-r", "tsconfig-paths/register"] });
+
+    expect(Piscina).toHaveBeenCalledWith(expect.objectContaining({ execArgv: ["-r", "tsconfig-paths/register"] }));
+  });
+
+  sidequestTest("does not set execArgv on piscina when none is configured", ({ config }) => {
+    vi.mocked(Piscina).mockClear();
+
+    new RunnerPool({ ...config, execArgv: [] });
+
+    const options = vi.mocked(Piscina).mock.calls[0][0] as Record<string, unknown>;
+    expect(options).not.toHaveProperty("execArgv");
+  });
 
   sidequestTest("should call pool.destroy", () => {
     pool.destroy();

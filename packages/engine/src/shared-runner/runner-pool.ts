@@ -22,6 +22,7 @@ export class RunnerPool implements JobRunner {
       minThreads: this.nonNullConfig.minThreads,
       maxThreads: this.nonNullConfig.maxThreads,
       idleTimeout: this.nonNullConfig.idleWorkerTimeout,
+      ...(this.nonNullConfig.execArgv?.length ? { execArgv: this.nonNullConfig.execArgv } : {}),
     });
     logger("RunnerPool").debug(
       `Created worker pool with min ${this.nonNullConfig.minThreads} threads and max ${this.nonNullConfig.maxThreads} threads`,
