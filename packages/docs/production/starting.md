@@ -192,6 +192,8 @@ await Sidequest.stop();
 console.log("Sidequest stopped");
 ```
 
+If a shutdown is already in progress, for example one started by the built-in `SIGTERM` handler, `Sidequest.stop()` waits for it to finish instead of returning early.
+
 ### What Happens During Shutdown
 
 The `stop()` method performs a comprehensive cleanup:

@@ -176,6 +176,12 @@ export class Engine {
   private shuttingDown = false;
 
   /**
+   * Promise for the shutdown that is currently in progress, if any.
+   * Concurrent calls to {@link close} return it so they resolve only when the engine has actually closed.
+   */
+  private closingPromise?: Promise<void>;
+
+  /**
    * Configures the Sidequest engine with the provided configuration.
    * @param config Optional configuration object.
    * @returns The resolved configuration.
@@ -368,8 +374,21 @@ export class Engine {
 
   /**
    * Closes the engine and releases resources.
+   * If a shutdown is already in progress, the returned promise resolves when that shutdown finishes.
    */
   async close() {
+    if (this.closingPromise) {
+      return this.closingPromise;
+    }
+    this.closingPromise = this.shutdown();
+    try {
+      await this.closingPromise;
+    } finally {
+      this.closingPromise = undefined;
+    }
+  }
+
+  private async shutdown() {
     if (!this.shuttingDown) {
       this.shuttingDown = true;
       logger("Engine").debug("Closing Sidequest engine...");
