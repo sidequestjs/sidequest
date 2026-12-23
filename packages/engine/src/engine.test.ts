@@ -622,6 +622,35 @@ describe("Engine", () => {
       expect(engine.getConfig()).toBeUndefined();
     });
 
+    sidequestTest("should wait for an in-progress close when close is called again", async ({ engine, backend }) => {
+      let releaseBackendClose!: () => void;
+      const backendCloseGate = new Promise<void>((resolve) => {
+        releaseBackendClose = resolve;
+      });
+      const originalClose = backend.close.bind(backend);
+      const closeSpy = vi.spyOn(backend, "close").mockImplementation(async () => {
+        await backendCloseGate;
+        await originalClose();
+      });
+
+      const firstClose = engine.close();
+      let secondCloseResolved = false;
+      const secondClose = engine.close().then(() => {
+        secondCloseResolved = true;
+      });
+
+      await vi.waitFor(() => expect(closeSpy).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(secondCloseResolved).toBe(false);
+
+      releaseBackendClose();
+      await Promise.all([firstClose, secondClose]);
+
+      expect(secondCloseResolved).toBe(true);
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(engine.getConfig()).toBeUndefined();
+    });
+
     sidequestTest("should reset shutting down flag after close", async ({ engine }) => {
       await engine.close();
 
