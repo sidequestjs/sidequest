@@ -18,6 +18,7 @@
 - [How It Works](https://docs.sidequestjs.com/introduction/how-it-works): architecture
 - [Quick Start](https://docs.sidequestjs.com/quick-start)
 - [Migrating from BullMQ](https://docs.sidequestjs.com/getting-started/migrating-from-bullmq)
+- [Migrating from node-cron](https://docs.sidequestjs.com/getting-started/migrating-from-node-cron)
 - [Configuration](https://docs.sidequestjs.com/getting-started/configuration)
 - [Backends](https://docs.sidequestjs.com/production/backends)
 - [Execution Modes](https://docs.sidequestjs.com/production/execution-modes)

@@ -72,6 +72,7 @@ export default defineConfig({
           { text: "Quick Start", link: "/getting-started/quick-start" },
           { text: "Configuration", link: "/getting-started/configuration" },
           { text: "Migrating from BullMQ", link: "/getting-started/migrating-from-bullmq" },
+          { text: "Migrating from node-cron", link: "/getting-started/migrating-from-node-cron" },
         ],
       },
       {
