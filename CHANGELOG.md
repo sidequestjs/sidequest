@@ -5,6 +5,13 @@
 
 * inline and no-fork execution modes ([#180](https://github.com/sidequestjs/sidequest/issues/180)) ([94fe6e2](https://github.com/sidequestjs/sidequest/commit/94fe6e2e4d98b3951d136bccaa6bcb0d4bd7d8c6)), closes [#178](https://github.com/sidequestjs/sidequest/issues/178) [#179](https://github.com/sidequestjs/sidequest/issues/179) [#182](https://github.com/sidequestjs/sidequest/issues/182) [#183](https://github.com/sidequestjs/sidequest/issues/183) [#184](https://github.com/sidequestjs/sidequest/issues/184) [#185](https://github.com/sidequestjs/sidequest/issues/185) [#186](https://github.com/sidequestjs/sidequest/issues/186) [#187](https://github.com/sidequestjs/sidequest/issues/187) [#188](https://github.com/sidequestjs/sidequest/issues/188)
 
+## [1.18.1](https://github.com/sidequestjs/sidequest/compare/v1.18.0...v1.18.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **engine:** wait for an in-progress shutdown when close() is called again ([#236](https://github.com/sidequestjs/sidequest/issues/236)) ([0bf4deb](https://github.com/sidequestjs/sidequest/commit/0bf4deb42fe9178f78638f5d10a2e4e51bc03bf7)), closes [#235](https://github.com/sidequestjs/sidequest/issues/235)
+
 ## [1.18.0](https://github.com/sidequestjs/sidequest/compare/v1.17.0...v1.18.0) (2026-12-07)
 
 
