@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, vi } from "vitest";
 import { Dispatcher } from "../execution/dispatcher";
 import { cleanupFinishedJobs } from "../routines/cleanup-finished-job";
 import { releaseStaleJobs } from "../routines/release-stale-jobs";
+import { DummyJob } from "../test-jobs/dummy-job";
 import { WorkerRuntime } from "./worker-runtime";
 
 const runMock = vi.hoisted(() => vi.fn());
@@ -45,6 +46,28 @@ describe("WorkerRuntime", () => {
   });
 
   describe("start", () => {
+    sidequestTest("each worker claims only its own queue on a shared backend", async ({ engine, backend, config }) => {
+      await engine.build(DummyJob).queue("a").enqueue();
+      await engine.build(DummyJob).queue("b").enqueue();
+      const claim = vi.spyOn(backend, "claimPendingJob").mockResolvedValue([]);
+
+      try {
+        for (const name of ["a", "b"]) {
+          claim.mockClear();
+          const worker = new WorkerRuntime(backend, { ...config, processQueues: [name] });
+          await worker.start();
+          try {
+            await vi.waitUntil(() => claim.mock.calls.length > 0);
+            expect(new Set(claim.mock.calls.map(([queue]) => queue))).toEqual(new Set([name]));
+          } finally {
+            await worker.shutdown();
+          }
+        }
+      } finally {
+        claim.mockRestore();
+      }
+    });
+
     sidequestTest("starts the dispatcher and schedules both cron routines", async () => {
       const dispatcherStart = vi.spyOn(Dispatcher.prototype, "start").mockImplementation(() => undefined);
 

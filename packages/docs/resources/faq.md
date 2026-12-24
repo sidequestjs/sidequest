@@ -118,7 +118,7 @@ You can probably find a few workarounds [like this](https://github.com/sidequest
 
 ## My Sidequest instances are running jobs from all queues, how do I restrict them?
 
-There is no way to restrict a Sidequest instance to only process jobs from specific queues. However, you can achieve this by starting multiple Sidequest instances, each with a different database. This feature will be included in [Sidequest Pro](https://sidequestjs.com/plans/) though 🙂
+Yes. Use `Sidequest.start({ processQueues: ["emails"] })` to limit this worker to the `emails` queue. Omit `processQueues` to process all active queues or pass `[]` to process none. The `queues` option still controls queue settings. Enqueueing, dashboard operations, stale job recovery and cleanup remain backend-wide.
 
 ## My lower priority queues are not being processed, what do I do?
 

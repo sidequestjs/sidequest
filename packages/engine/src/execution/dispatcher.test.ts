@@ -51,6 +51,29 @@ describe("Dispatcher", () => {
   });
 
   describe("start", () => {
+    sidequestTest("checks the worker scope even when discovery returns excluded queues", async ({ backend }) => {
+      await createJob(backend, "other");
+      const manager = new QueueManager(backend, [], undefined, ["other"]);
+      const all = await new QueueManager(backend, []).getActiveQueuesWithRunnableJobs();
+      vi.spyOn(manager, "getActiveQueuesWithRunnableJobs").mockResolvedValue(all);
+      const claim = vi.spyOn(backend, "claimPendingJob").mockResolvedValue([]);
+      const dispatcher = new Dispatcher(
+        backend,
+        manager,
+        new ExecutorManager(backend, config as NonNullableEngineConfig),
+        100,
+      );
+
+      dispatcher.start();
+      try {
+        await vi.waitUntil(() => claim.mock.calls.length > 0);
+        expect(claim.mock.calls.map(([name]) => name)).toEqual(["other"]);
+      } finally {
+        await dispatcher.stop();
+        claim.mockRestore();
+      }
+    });
+
     sidequestTest("consumes waiting jobs", async ({ backend }) => {
       expect(await backend.listJobs({ state: "waiting" })).toHaveLength(1);
 

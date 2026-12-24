@@ -23,6 +23,8 @@ export interface EngineConfig {
   backend?: BackendConfig;
   /** List of queue configurations. Defaults to `[]` */
   queues?: NewQueueData[];
+  /** Queue names this worker can process. Omit for all queues or pass [] for none. */
+  processQueues?: string[];
   /** Logger configuration options. Defaults to `info`, no json and the `winston` adapter */
   logger?: LoggerOptions;
   /** Maximum number of concurrent jobs. Defaults to `10` */
@@ -145,13 +147,13 @@ export interface EngineConfig {
 
 /**
  * Non-nullable version of the EngineConfig type.
- * Ensures all properties are defined and not null.
+ * Only processQueues may be omitted, meaning all queues are eligible.
  *
  * @see {@link EngineConfig} for the original type.
  */
 export type NonNullableEngineConfig = {
-  [P in keyof EngineConfig]-?: NonNullable<EngineConfig[P]>;
-};
+  [P in Exclude<keyof EngineConfig, "processQueues">]-?: NonNullable<EngineConfig[P]>;
+} & Pick<EngineConfig, "processQueues">;
 
 /**
  * The main engine for managing job queues and workers in Sidequest.
@@ -193,6 +195,7 @@ export class Engine {
     }
     const nonNullConfig: NonNullableEngineConfig = {
       queues: config?.queues ?? [],
+      processQueues: config?.processQueues?.slice(),
       backend: {
         driver: config?.backend?.driver ?? "@sidequest/sqlite-backend",
         config: config?.backend?.config ?? "./sidequest.sqlite",
