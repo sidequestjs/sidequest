@@ -145,6 +145,7 @@ await Sidequest.start({
 
   // 7. Shutdown behavior
   gracefulShutdown: true,
+  shutdownTimeoutMs: false, // or e.g. 20000 to release still-running jobs for retry after 20s
 
   // 8. Default job configuration
   jobDefaults: {
@@ -209,6 +210,7 @@ await Sidequest.start({
 | `logger.adapter`                 | Logger that writes Sidequest's entries: `winston` (console) or `pino`. See [Logging](/guide/jobs/logging#using-pino)                                                                                                                     | `winston`                   |
 | `logger.options`                 | Options passed to `pino()` when `logger.adapter` is `pino`. Must be serializable                                                                                                                                                         | `{}`                        |
 | `gracefulShutdown`               | Whether to enable graceful shutdown handling                                                                                                                                                                                             | `true`                      |
+| `shutdownTimeoutMs`              | Max wait (ms) for running jobs on shutdown, then they are retried using one attempt. `false` waits forever. See [Graceful Shutdown](/production/graceful-shutdown#shutdown-timeout)                                                      | `false`                     |
 | `jobDefaults`                    | Default values for new jobs. Used while enqueueing                                                                                                                                                                                       | `undefined`                 |
 | `queueDefaults`                  | Default values for auto-created queues                                                                                                                                                                                                   | `undefined`                 |
 | `manualJobResolution`            | Whether to manually resolve job classes. See [Manual Job Resolution](/production/manual-resolution)                                                                                                                                      | `false`                     |

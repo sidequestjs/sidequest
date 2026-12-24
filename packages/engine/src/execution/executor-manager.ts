@@ -23,6 +23,7 @@ import { InlineRunner, JobRunner, RunnerPool } from "../shared-runner";
 export class ExecutorManager {
   private activeByQueue: Record<string, Set<number>>;
   private activeJobs: Set<number>;
+  private abortControllers: Map<number, AbortController>;
   private jobRunner: JobRunner;
 
   /**
@@ -36,6 +37,7 @@ export class ExecutorManager {
   ) {
     this.activeByQueue = {};
     this.activeJobs = new Set();
+    this.abortControllers = new Map();
     this.jobRunner =
       this.nonNullConfig.runner === "inline"
         ? new InlineRunner(this.nonNullConfig)
@@ -103,6 +105,7 @@ export class ExecutorManager {
   async execute(queueConfig: QueueConfig, job: JobData): Promise<void> {
     let isRunning = false;
     const controller = new AbortController();
+    this.abortControllers.set(job.id, controller);
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     try {
       logger("Executor Manager").debug(`Submitting job ${job.id} for execution in queue ${queueConfig.name}`);
@@ -180,6 +183,7 @@ export class ExecutorManager {
       }
       this.activeByQueue[queueConfig.name].delete(job.id);
       this.activeJobs.delete(job.id);
+      this.abortControllers.delete(job.id);
     }
   }
 
@@ -205,9 +209,43 @@ export class ExecutorManager {
   }
 
   /**
-   * Destroys the runner pool and releases resources.
+   * Aborts every job still running so it is released for retry.
+   *
+   * The abort reason is not a cancellation, so {@link execute} applies a {@link RetryTransition}: the
+   * interrupted run counts as an attempt and `maxAttempts` still applies.
+   */
+  private abortActiveJobs(): void {
+    if (this.abortControllers.size === 0) {
+      return;
+    }
+    logger("ExecutorManager").warn(
+      `Shutdown timeout reached, releasing ${this.abortControllers.size} running job(s) for retry`,
+    );
+    for (const controller of this.abortControllers.values()) {
+      controller.abort(new Error("Job interrupted by engine shutdown"));
+    }
+  }
+
+  /**
+   * Waits for the active jobs to finish, then destroys the runner pool and releases resources.
+   *
+   * If `shutdownTimeoutMs` is set and jobs are still running when it elapses, they are aborted and
+   * released for retry before the runner is destroyed.
    */
   async destroy(): Promise<void> {
+    const shutdownTimeoutMs = this.nonNullConfig.shutdownTimeoutMs;
+    const shutdownTimer =
+      shutdownTimeoutMs !== false && shutdownTimeoutMs !== undefined
+        ? setTimeout(() => this.abortActiveJobs(), shutdownTimeoutMs)
+        : undefined;
+    try {
+      await this.waitForActiveJobsAndDestroyRunner();
+    } finally {
+      clearTimeout(shutdownTimer);
+    }
+  }
+
+  private async waitForActiveJobsAndDestroyRunner(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const checkJobs = () => {
         if (this.totalActiveWorkers() === 0) {

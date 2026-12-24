@@ -42,6 +42,20 @@ export interface EngineConfig {
   /** Whether to enable graceful shutdown handling. Defaults to `true` */
   gracefulShutdown?: boolean;
   /**
+   * Maximum time in milliseconds to wait for running jobs to finish when the engine shuts down.
+   *
+   * When it elapses, every job still running on this worker is aborted and sent back to `waiting`
+   * through a retry. The interrupted run counts as one attempt, so `maxAttempts` still applies and
+   * a job cannot be retried forever by repeated shutdowns. Jobs are released while the backend is
+   * still open, so they can be picked up by another instance right away instead of waiting for the
+   * stale-job routine.
+   *
+   * Set it below the time your platform waits between `SIGTERM` and killing the process.
+   *
+   * Set to `false` to wait for running jobs indefinitely. Defaults to `false`.
+   */
+  shutdownTimeoutMs?: number | false;
+  /**
    * Whether to run the engine in a forked child process.
    *
    * - `true` (default): the engine runs in a `child_process.fork`, isolating job-code crashes from
@@ -209,6 +223,7 @@ export class Engine {
         options: config?.logger?.options ?? {},
       },
       gracefulShutdown: config?.gracefulShutdown ?? true,
+      shutdownTimeoutMs: config?.shutdownTimeoutMs ?? false,
       fork: config?.fork ?? true,
       runner: config?.runner ?? "thread",
       abortGracePeriodMs: config?.abortGracePeriodMs ?? 0,

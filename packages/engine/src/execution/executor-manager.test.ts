@@ -370,6 +370,89 @@ describe("ExecutorManager", () => {
     });
   });
 
+  describe("destroy", () => {
+    const runUntilAborted = () =>
+      runMock.mockImplementationOnce((_job: JobData, signal: AbortSignal) => {
+        return new Promise((_, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(new Error("The task has been aborted"));
+          });
+        });
+      });
+
+    sidequestTest("releases running jobs for retry when shutdownTimeoutMs elapses", async ({ backend, config }) => {
+      await backend.updateJob({ ...jobData, state: "claimed", claimed_at: new Date() });
+
+      const queryConfig = await grantQueueConfig(backend, { name: "default", concurrency: 1 });
+      const executorManager = new ExecutorManager(backend, { ...config, shutdownTimeoutMs: 50 });
+      runUntilAborted();
+
+      const execPromise = executorManager.execute(queryConfig, jobData);
+      await vi.waitFor(() => expect(runMock).toHaveBeenCalled());
+
+      await executorManager.destroy();
+      await execPromise;
+
+      const signal = runMock.mock.calls[0][1] as AbortSignal;
+      expect(signal.aborted).toBe(true);
+      expect(signal.reason).toEqual(new Error("Job interrupted by engine shutdown"));
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).toHaveBeenCalledWith(backend, jobData, expect.any(RetryTransition));
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).not.toHaveBeenCalledWith(backend, jobData, expect.any(CancelTransition));
+      expect(executorManager.totalActiveWorkers()).toBe(0);
+    });
+
+    sidequestTest("waits for running jobs when shutdownTimeoutMs is false", async ({ backend, config }) => {
+      await backend.updateJob({ ...jobData, state: "claimed", claimed_at: new Date() });
+
+      const queryConfig = await grantQueueConfig(backend, { name: "default", concurrency: 1 });
+      const executorManager = new ExecutorManager(backend, { ...config, shutdownTimeoutMs: false });
+      const completedJobResult: CompletedResult = {
+        __is_job_transition__: true,
+        type: "completed",
+        result: "result",
+      };
+      runMock.mockImplementationOnce(
+        (_job: JobData, signal: AbortSignal) =>
+          new Promise((resolve, reject) => {
+            signal.addEventListener("abort", () => reject(new Error("The task has been aborted")));
+            setTimeout(() => resolve(completedJobResult), 200);
+          }),
+      );
+
+      const execPromise = executorManager.execute(queryConfig, jobData);
+      await vi.waitFor(() => expect(runMock).toHaveBeenCalled());
+
+      await executorManager.destroy();
+      await execPromise;
+
+      const signal = runMock.mock.calls[0][1] as AbortSignal;
+      expect(signal.aborted).toBe(false);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).toHaveBeenCalledWith(backend, jobData, expect.any(CompleteTransition));
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).not.toHaveBeenCalledWith(backend, jobData, expect.any(RetryTransition));
+    });
+
+    sidequestTest("does not abort jobs that finish before shutdownTimeoutMs", async ({ backend, config }) => {
+      await backend.updateJob({ ...jobData, state: "claimed", claimed_at: new Date() });
+
+      const queryConfig = await grantQueueConfig(backend, { name: "default", concurrency: 1 });
+      const executorManager = new ExecutorManager(backend, { ...config, shutdownTimeoutMs: 5000 });
+
+      await executorManager.execute(queryConfig, jobData);
+      await executorManager.destroy();
+
+      const signal = runMock.mock.calls[0][1] as AbortSignal;
+      expect(signal.aborted).toBe(false);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).toHaveBeenCalledWith(backend, jobData, expect.any(CompleteTransition));
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(JobTransitioner.apply).not.toHaveBeenCalledWith(backend, jobData, expect.any(RetryTransition));
+    });
+  });
+
   describe("availableSlotsByQueue", () => {
     sidequestTest("returns the available slots by queue", async ({ backend, config }) => {
       const queryConfig = await grantQueueConfig(backend, { name: "default", concurrency: 7 });

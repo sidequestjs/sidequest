@@ -63,6 +63,22 @@ kill -TERM <process_id>
 - Process exits immediately
 - Jobs may be left in inconsistent states
 
+### Shutdown Timeout
+
+By default, graceful shutdown waits for running jobs for as long as they take. Platforms that replace instances on deploy usually kill the process a fixed time after `SIGTERM`, which can leave long jobs marked as `running` until the [stale job routine](#stale-job-recovery) picks them up.
+
+Set `shutdownTimeoutMs` to bound the wait:
+
+```typescript
+await Sidequest.start({
+  shutdownTimeoutMs: 20_000, // keep this below your platform's kill timeout
+});
+```
+
+When the timeout elapses, every job still running on this worker is aborted and sent back to `waiting` through a retry, so another instance can pick it up right away. The interrupted run counts as one attempt: `maxAttempts` still applies, so a job that keeps getting interrupted by shutdowns ends up `failed` instead of looping forever. The job's `retryDelay` and `backoffStrategy` apply as for any other retry.
+
+With `runner: "thread"`, the job's worker thread is terminated (after `abortGracePeriodMs`, if set). With `runner: "inline"`, the abort is cooperative: the job receives it through `this.abortSignal`, and shutdown keeps waiting for jobs that ignore it.
+
 ## Stale Job Recovery
 
 When jobs are forcefully terminated, they may remain in `running` or `claimed` states. Sidequest includes automatic stale job detection and recovery:
