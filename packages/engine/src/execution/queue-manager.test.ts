@@ -5,6 +5,21 @@ import { DummyJob } from "../test-jobs/dummy-job";
 import { QueueManager } from "./queue-manager";
 
 describe("QueueManager", () => {
+  sidequestTest("isolates workers sharing a backend without restricting enqueueing", async ({ engine, backend }) => {
+    await engine.build(DummyJob).queue("a").enqueue();
+    await engine.build(DummyJob).queue("b").enqueue();
+
+    const discover = async (scope?: string[]) => {
+      const manager = new QueueManager(backend, [{ name: "a" }], undefined, scope);
+      return (await manager.getActiveQueuesWithRunnableJobs()).map((queue) => queue.name).sort();
+    };
+
+    expect(await discover(["a"])).toEqual(["a"]);
+    expect(await discover(["b"])).toEqual(["b"]);
+    expect(await discover([])).toEqual([]);
+    expect(await discover()).toEqual(["a", "b"]);
+  });
+
   sidequestTest("get query config from waiting job in a new queue", async ({ engine, backend }) => {
     await engine.build(DummyJob).queue("new").enqueue();
 

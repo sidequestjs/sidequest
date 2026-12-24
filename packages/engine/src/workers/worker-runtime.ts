@@ -31,7 +31,7 @@ export class WorkerRuntime {
   ) {
     this.dispatcher = new Dispatcher(
       backend,
-      new QueueManager(backend, config.queues, config.queueDefaults),
+      new QueueManager(backend, config.queues, config.queueDefaults, config.processQueues),
       new ExecutorManager(backend, config),
       config.jobPollingInterval,
     );

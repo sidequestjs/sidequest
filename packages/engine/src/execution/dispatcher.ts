@@ -35,6 +35,7 @@ export class Dispatcher {
         let shouldSleep = true;
 
         for (const queue of queues) {
+          if (!this.queueManager.canProcess(queue.name)) continue;
           const availableSlots = this.executorManager.availableSlotsByQueue(queue);
           if (availableSlots <= 0) {
             logger("Dispatcher").debug(`Queue ${queue.name} limit reached!`);
