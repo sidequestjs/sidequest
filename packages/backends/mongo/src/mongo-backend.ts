@@ -502,9 +502,9 @@ export default class MongoBackend implements Backend {
     await this.ensureConnected();
     await this.jobs.deleteMany({
       $or: [
-        { completed_at: { $lt: cutoffDate } },
-        { failed_at: { $lt: cutoffDate } },
-        { canceled_at: { $lt: cutoffDate } },
+        { state: "completed", completed_at: { $lt: cutoffDate } },
+        { state: "failed", failed_at: { $lt: cutoffDate } },
+        { state: "canceled", canceled_at: { $lt: cutoffDate } },
       ],
     });
   }

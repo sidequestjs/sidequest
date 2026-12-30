@@ -517,9 +517,13 @@ export abstract class SQLBackend implements Backend {
     logger("Backend").debug(`Deleting finished jobs older than ${cutoffDate.toISOString()}`);
     await this.knex("sidequest_jobs")
       .where((qb) => {
-        qb.where("completed_at", "<", cutoffDate)
-          .orWhere("failed_at", "<", cutoffDate)
-          .orWhere("canceled_at", "<", cutoffDate);
+        qb.where("state", "completed").andWhere("completed_at", "<", cutoffDate);
+      })
+      .orWhere((qb) => {
+        qb.where("state", "failed").andWhere("failed_at", "<", cutoffDate);
+      })
+      .orWhere((qb) => {
+        qb.where("state", "canceled").andWhere("canceled_at", "<", cutoffDate);
       })
       .del();
   }
